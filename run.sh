@@ -1,5 +1,9 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+LOG_FILE="$SCRIPT_DIR/debug.log"
+PYTHON="${SIDECAR_PYTHON:-$(command -v python3 || echo /usr/bin/python3)}"
+
 # check: 单纯检查进程是否存在
 check() {
     pid=`pgrep -f "${process_name}"`
@@ -21,9 +25,7 @@ stop() {
 
 # start: 启动进程
 start() {
-    # todo: 需要根据情况自行实现
-     /Users/coreylin/anaconda3/envs/py3/bin/python /Users/coreylin/Desktop/topic/local_svr/main.py &
-    # sh /Users/coreylin/Desktop/topic/sidecar/run_sidecar.sh &
+    nohup "$PYTHON" "$SCRIPT_DIR/main.py" >> "$LOG_FILE" 2>&1 &
 }
 
 # health_check: 健康检查，但进程不存在时自动拉起
@@ -41,8 +43,8 @@ restart() {
     start
 }
 
-# todo: 进程名字，用于识别进程, 根据要求自行设置
-process_name="topic/local_svr/main.py"
+# 进程名字，用于识别进程
+process_name="main.py"
 action=$1
 case $action in
     start)

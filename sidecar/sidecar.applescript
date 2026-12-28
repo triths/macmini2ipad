@@ -6,6 +6,9 @@ on findLastTargetIndex(targetItem, itemList)
 			exit repeat
 		end if
 	end repeat
+	if lastIndex is 0 then
+		error "未在「添加」菜单中找到目标设备：" & targetItem
+	end if
 	return lastIndex
 end findLastTargetIndex
 

@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+LOG_FILE="$SCRIPT_DIR/debug.log"
+
 # check: 单纯检查进程是否存在
 check() {
     pid=`pgrep -f "${process_name}"`
@@ -21,10 +24,8 @@ stop() {
 
 # start: 启动进程
 start() {
-    # todo: 需要根据情况自行实现
-    # python /data/release/tools/main.py &
-    /bin/sh /Users/coreylin/Desktop/topic/sidecar/run_sidecar.sh > /Users/coreylin/Desktop/topic/sidecar/debug.log &
-} 
+    nohup /bin/sh "$SCRIPT_DIR/run_sidecar.sh" >> "$LOG_FILE" 2>&1 &
+}
 
 # health_check: 健康检查，但进程不存在时自动拉起
 health_check() {
@@ -41,7 +42,7 @@ restart() {
     start
 }
 
-# todo: 进程名字，用于识别进程, 根据要求自行设置
+# 进程名字，用于识别进程
 process_name="run_sidecar.sh"
 action=$1
 case $action in
