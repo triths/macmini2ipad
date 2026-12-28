@@ -1,7 +1,15 @@
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NUM_FILE="$SCRIPT_DIR/num"
 CONNECT_FLAG_FILE="$SCRIPT_DIR/connect_flag"
-SIDECAR_APP="${SIDECAR_APP:-/Applications/sidecar.app}"
+SIDECAR_DEVICE="${SIDECAR_DEVICE:-Trikpad}"
+# 优先使用编译好的 app；不存在时直接执行仓库内的 applescript 源码
+if [[ -z "$SIDECAR_APP" ]]; then
+    if [[ -d /Applications/sidecar.app ]]; then
+        SIDECAR_APP=/Applications/sidecar.app
+    else
+        SIDECAR_APP="$SCRIPT_DIR/sidecar.applescript"
+    fi
+fi
 
 # 读取失败计数器，文件缺失或内容非法时按 0 处理
 read_num() {
@@ -29,7 +37,7 @@ function connect_ipad(){
     flag=$(/usr/sbin/system_profiler SPDisplaysDataType | grep "Sidecar Display" | wc -l | tr -d ' ')
     if [[ $flag -eq 0 ]]; then
         echo "未连接 ipad"
-        osascript "$SIDECAR_APP"
+        osascript "$SIDECAR_APP" "$SIDECAR_DEVICE"
         sleep 5
     fi
     # 检查连接是否成功
@@ -61,7 +69,7 @@ function disconnect_ipad(){
     flag=$(/usr/sbin/system_profiler SPDisplaysDataType | grep "Sidecar Display" | wc -l | tr -d ' ')
     if [[ $flag -eq 1 ]]; then
         echo "已连接 ipad"
-        osascript "$SIDECAR_APP"
+        osascript "$SIDECAR_APP" "$SIDECAR_DEVICE"
         sleep 5
     fi
     # 检查断开是否成功
