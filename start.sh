@@ -53,6 +53,21 @@ trigger_connect() {
     echo "已触发连接 iPad"
 }
 
+# 在新终端窗口中执行 nanobot gateway
+start_nanobot() {
+    local cmd="nanobot gateway"
+    osascript <<EOF
+tell application "Terminal"
+    activate
+    do script "$cmd"
+end tell
+EOF
+    echo "已在新终端窗口中执行: $cmd"
+}
+
+# 前台启动会 exec 替换当前进程，因此在启动服务前先在新终端启动 nanobot gateway
+start_nanobot
+
 # 服务已在运行时跳过启动，避免端口冲突
 if pgrep -f "$SCRIPT_DIR/main.py" > /dev/null 2>&1; then
     echo "服务已在运行，跳过启动"
