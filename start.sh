@@ -45,9 +45,24 @@ echo "启动 ipad_sidecar 服务..."
 echo "监听: ${HOST}:${PORT}"
 echo "访问: http://${LAN_IP}:${PORT}"
 
-if [ "$1" = "--bg" ]; then
+# 触发一次连接 iPad：设置期望状态为连接、失败计数清零，并确保随航循环进程在运行
+trigger_connect() {
+    echo 1 > "$SCRIPT_DIR/sidecar/connect_flag"
+    echo 0 > "$SCRIPT_DIR/sidecar/num"
+    sh "$SCRIPT_DIR/sidecar/run.sh" health_check
+    echo "已触发连接 iPad"
+}
+
+# 服务已在运行时跳过启动，避免端口冲突
+if pgrep -f "$SCRIPT_DIR/main.py" > /dev/null 2>&1; then
+    echo "服务已在运行，跳过启动"
+    trigger_connect
+elif [ "$1" = "--bg" ]; then
     nohup "$PYTHON" "$SCRIPT_DIR/main.py" >> "$SCRIPT_DIR/debug.log" 2>&1 &
     echo "已后台启动，PID=$!，日志: $SCRIPT_DIR/debug.log"
+    trigger_connect
 else
+    # 前台启动会 exec 替换当前进程，先触发连接
+    trigger_connect
     exec "$PYTHON" "$SCRIPT_DIR/main.py"
 fi
