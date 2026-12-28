@@ -20,8 +20,20 @@ read_num() {
 
 # 原子写入，避免主进程读到写了一半的内容
 write_num() {
+    # 已被禁用（num > 5）时不再覆盖，避免把禁用状态写回启用
+    if is_disabled; then
+        echo "任务已被禁用，忽略写入 $1"
+        return 0
+    fi
     local tmp="$NUM_FILE.tmp.$$"
     echo "$1" > "$tmp" && mv -f "$tmp" "$NUM_FILE"
+}
+
+# 是否已禁用（num > 5）
+is_disabled() {
+    local n
+    n=$(read_num)
+    [[ $n -gt 5 ]]
 }
 
 function connect_ipad(){
@@ -40,7 +52,12 @@ function connect_ipad(){
         osascript "$SIDECAR_APP" "$SIDECAR_DEVICE"
         sleep 5
     fi
-    # 检查连接是否成功
+    # 检查连接是否成功（执行 osascript 期间可能已被禁用，此时不要覆盖 num）
+    if is_disabled; then
+        echo "任务已被禁用，跳过状态更新"
+        echo "===== end connect_ipad ======"
+        return 0
+    fi
     flag=$(/usr/sbin/system_profiler SPDisplaysDataType | grep "Sidecar Display" | wc -l | tr -d ' ')
     if [[ $flag -eq 1 ]]; then
         # 连接成功，失败计数器清零
@@ -72,7 +89,12 @@ function disconnect_ipad(){
         osascript "$SIDECAR_APP" "$SIDECAR_DEVICE"
         sleep 5
     fi
-    # 检查断开是否成功
+    # 检查断开是否成功（执行 osascript 期间可能已被禁用，此时不要覆盖 num）
+    if is_disabled; then
+        echo "任务已被禁用，跳过状态更新"
+        echo "===== end disconnect_ipad ======"
+        return 0
+    fi
     flag=$(/usr/sbin/system_profiler SPDisplaysDataType | grep "Sidecar Display" | wc -l | tr -d ' ')
     if [[ $flag -eq 1 ]]; then
         # 断开失败，失败计数器+1
